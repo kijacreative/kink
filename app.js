@@ -2,13 +2,15 @@
 'use strict';
 
 // ---------- Configuration ----------
-// webhookUrl: POST endpoint for leads (JSON). Leave empty to log payloads to the console.
+// webhookUrl: the Google Apps Script web app URL (google-apps-script/Code.gs). Leave empty to log payloads to the console.
+// metaPixelId: Meta Pixel ID for ad tracking. Leave empty to load no pixel.
 // shopUrl: fallback shop link when a ritual product has no URL of its own.
 const CONFIG = {
   offer: '15% off your first order',
   promoCode: 'KINK15',
   webhookUrl: '',
-  quizUrl: 'https://kinkbymarivana.com/quiz',
+  metaPixelId: '',
+  quizUrl: 'https://intimacyquizbykink.com',
   shopUrl: '',
   website: 'kinkbymarivana.com'
 };
@@ -233,15 +235,34 @@ function result() {
 }
 
 // ---------- Integrations ----------
+// Campaign tracking from the landing URL (ads add utm_* and fbclid), plus where the visit came from.
+const LANDING = new URLSearchParams(window.location.search);
+const REFERRER = document.referrer;
 function utm() {
-  const q = new URLSearchParams(window.location.search);
-  return { utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || '' };
+  const t = {};
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(k => t[k] = LANDING.get(k) || '');
+  t.referrer = REFERRER;
+  return t;
 }
 
+// Apps Script web apps can't answer a CORS preflight, so send a "simple" text/plain
+// request and don't read the response.
 function post(payload) {
   const u = CONFIG.webhookUrl;
   if (!/^https?:\/\//.test(u)) { console.info('[KINK quiz] Webhook URL not set. Payload:', payload); return; }
-  fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+  fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+}
+
+// ---------- Meta Pixel ----------
+function track(type, name, params) {
+  if (window.fbq) window.fbq(type, name, params || {});
+}
+if (CONFIG.metaPixelId && !LANDING.get('preview')) {
+  /* eslint-disable */
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  /* eslint-enable */
+  window.fbq('init', CONFIG.metaPixelId);
+  track('track', 'PageView');
 }
 
 function copy(text) {
@@ -408,6 +429,7 @@ const screens = {
         <input type="hidden" name="utm_source" value="${esc(u.utm_source)}">
         <input type="hidden" name="utm_medium" value="${esc(u.utm_medium)}">
         <input type="hidden" name="utm_campaign" value="${esc(u.utm_campaign)}">
+        <input type="text" name="company" id="f-company" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap">
         <button type="submit" class="btn" style="margin-top:auto">Reveal my profile</button>
       </form>`;
   },
@@ -699,7 +721,8 @@ function submit() {
   $('f-error').textContent = err;
   if (err) return;
   const R = result();
-  post({ first_name: name.trim(), email: email.trim(), age_21: true, marketing_opt_in: optin, intimacy_language: R.langName, aftercare_style: R.acName, ...utm(), source: 'kink_quiz' });
+  post({ first_name: name.trim(), email: email.trim(), age_21: true, marketing_opt_in: optin, intimacy_language: R.langName, aftercare_style: R.acName, ...utm(), source: 'kink_quiz', company: $('f-company').value });
+  track('track', 'Lead', { content_name: 'Intimacy quiz', content_category: R.langName });
   state.submitted = true;
   go({ s: 'results' });
 }
@@ -707,7 +730,7 @@ function submit() {
 const actions = {
   confirmAge: () => go({ s: 'intro' }),
   leave: () => go({ s: 'leave' }),
-  start: () => go({ s: 'q', qi: 0 }),
+  start: () => { track('trackCustom', 'QuizStart'); go({ s: 'q', qi: 0 }); },
   toPart2: () => go({ s: 'q', qi: 5 }),
   back,
   pick: btn => pick(Number(btn.dataset.i), btn),

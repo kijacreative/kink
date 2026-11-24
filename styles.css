@@ -389,6 +389,7 @@ input::placeholder { color: rgba(239, 228, 214, .4); }
 .check[aria-checked="true"] .box i { opacity: 1; }
 .check.bad .box { border-color: var(--error); }
 .error { font-size: 14px; line-height: 1.4; color: var(--error); }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .error:empty { display: none; }
 
 /* ---------- Results ---------- */
