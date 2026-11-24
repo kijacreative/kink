@@ -10,7 +10,7 @@ const CONFIG = {
   promoCode: 'KINK15',
   webhookUrl: 'https://script.google.com/macros/s/AKfycbyv_O09YWOjR5p9EraxkPt-5vFqQn3EbeiKO8-n2bHwNMQvXlE_CQSixBvcnpQyTLde/exec',
   metaPixelId: '',
-  quizUrl: 'https://intimacyquizbykink.com',
+  quizUrl: 'https://www.intimacyquizbykink.com',
   shopUrl: '',
   website: 'kinkbymarivana.com'
 };
