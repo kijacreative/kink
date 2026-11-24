@@ -768,7 +768,18 @@ const PREVIEWS = {
   lead: { s: 'lead', answers: DEMO.slice() },
   results: { s: 'results', answers: DEMO.slice(), name: 'Alex', email: 'alex@example.com', age21: true, submitted: true }
 };
-const preview = PREVIEWS[new URLSearchParams(window.location.search).get('preview')];
+// deck / card: the results page scrolled to the card deck, face down or flipped.
+PREVIEWS.deck = PREVIEWS.card = PREVIEWS.results;
+const previewKey = new URLSearchParams(window.location.search).get('preview');
+const preview = PREVIEWS[previewKey];
 if (preview) Object.assign(state, preview);
 render(!!preview);
+if (previewKey === 'deck' || previewKey === 'card') {
+  const sec = $('kcard').closest('section');
+  scroller.scrollTop = sec.offsetTop + sec.querySelector('.deck').offsetTop - 140;
+  if (previewKey === 'card') {
+    $('kcard').querySelector('.kcard-inner').style.transition = 'none';
+    setFlipped(true);
+  }
+}
 })();
