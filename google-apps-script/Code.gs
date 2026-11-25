@@ -64,13 +64,38 @@ function doPost(e) {
     lock.releaseLock();
   }
 
-  notify_(type, row);
+  // A failed email must not lose the lead: the row is already saved, so log the error instead.
+  try {
+    notify_(type, row);
+  } catch (err) {
+    logError_(err);
+  }
   return json_({ ok: true });
 }
 
+// Run this from the editor to check notifications: it emails NOTIFY_EMAILS right away
+// and shows any permission or address problem as an error.
+function testEmail() {
+  const to = recipients_();
+  if (!to) throw new Error('NOTIFY_EMAILS has no valid addresses. Edit it at the top of this file.');
+  MailApp.sendEmail({ to: to, subject: 'KINK quiz: test notification', body: 'Lead notifications are working.', name: 'KINK Intimacy Quiz' });
+  Logger.log('Sent to ' + to);
+}
+
+function recipients_() {
+  return NOTIFY_EMAILS.split(',').map(s => s.trim()).filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)).join(',');
+}
+
+function logError_(err) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Errors') || ss.insertSheet('Errors');
+  if (sh.getLastRow() === 0) sh.appendRow(['When', 'Error']);
+  sh.appendRow([new Date(), String(err && err.message || err)]);
+}
+
 function notify_(type, row) {
-  const to = NOTIFY_EMAILS.split(',').map(s => s.trim()).filter(s => s.includes('@')).join(',');
-  if (!to) return;
+  const to = recipients_();
+  if (!to) throw new Error('No email sent: NOTIFY_EMAILS has no valid addresses.');
   const [, , name, email, , optin, lang, aftercare, src, medium, campaign] = row;
   const subject = type === 'Quiz lead'
     ? 'New quiz lead: ' + (name || email) + (lang ? ' · ' + lang : '')
