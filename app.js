@@ -190,7 +190,8 @@ const EMPTY = () => Array(9).fill(null);
 // ---------- State ----------
 const state = {
   s: 'age', qi: 0, answers: EMPTY(),
-  name: '', email: '', age21: false, optin: false, submitted: false
+  name: '', email: '', age21: false, optin: false, submitted: false,
+  partner: null // { name, answers } when someone arrives from a shared result link
 };
 const timers = {};
 let lock = false;
@@ -201,8 +202,8 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const logo = (w = 96) => `<img class="logo" src="assets/kink-logo-ivory.svg" alt="KINK by Marivana" style="width:${w}px">`;
 
 // ---------- Scoring ----------
-function rank(range, order) {
-  const a = state.answers, counts = {}, picks = [];
+function rank(range, order, a) {
+  const counts = {}, picks = [];
   order.forEach(k => counts[k] = 0);
   range.forEach(qi => {
     const i = a[qi];
@@ -217,13 +218,13 @@ function rank(range, order) {
   return counts[keys[1]] === counts[keys[0]] ? [keys[0], keys[1]] : [keys[0]];
 }
 
-function result() {
-  const lk = rank([0, 1, 2, 3, 4], ['A', 'B', 'C', 'D', 'E']) || ['D'];
-  const ak = rank([5, 6, 7, 8], ['HOLD', 'TALK', 'TEND', 'SPACE']) || ['TEND'];
+function result(a = state.answers) {
+  const lk = rank([0, 1, 2, 3, 4], ['A', 'B', 'C', 'D', 'E'], a) || ['D'];
+  const ak = rank([5, 6, 7, 8], ['HOLD', 'TALK', 'TEND', 'SPACE'], a) || ['TEND'];
   const L1 = LANG[lk[0]], L2 = lk[1] && LANG[lk[1]], A1 = AC[ak[0]], A2 = ak[1] && AC[ak[1]];
   const rit = RITUAL[ak[0]];
   return {
-    langKeys: lk, langName: lk.map(k => LANG[k].name).join(' + '), langDesc: L1.desc,
+    langKeys: lk, acKeys: ak, langName: lk.map(k => LANG[k].name).join(' + '), langDesc: L1.desc,
     langSecond: L2 ? 'You speak ' + L2.name + ' just as fluently. ' + L2.short : '',
     love: L2 ? L1.love.slice(0, 2).concat(L2.love[0]) : L1.love, langImg: IMG(LANG_IMG[lk[0]]),
     acName: ak.map(k => AC[k].name).join(' + '), acDesc: A1.desc,
@@ -231,6 +232,33 @@ function result() {
     ask: A2 ? A1.ask.slice(0, 2).concat(A2.ask[0]) : A1.ask, acImg: IMG(AC_IMG[ak[0]]),
     ritualName: rit.name, ritualCopy: rit.copy, ritualImg: IMG(rit.img), ritualPos: rit.pos,
     shopUrl: rit.url !== '#' ? rit.url : (CONFIG.shopUrl || '#')
+  };
+}
+
+// ---------- Shared results ----------
+// A result link carries the nine answers (one character each, x for skipped) and a first name.
+const encodeAnswers = a => a.map(i => i == null ? 'x' : i).join('');
+function decodeAnswers(s) {
+  if (!/^[0-5x]{9}$/.test(s || '')) return null;
+  const a = [...s].map(c => c === 'x' ? null : Number(c));
+  return a.every((i, qi) => i == null || i < QS[qi].opts.length) ? a : null;
+}
+// "Alex" / "your partner", capitalized at the start of a sentence.
+const partnerName = (cap = false) => state.partner.name || (cap ? 'Your partner' : 'your partner');
+const partnerPossessive = () => state.partner.name ? state.partner.name + '’s' : 'your partner’s';
+
+function compareCopy(R, P) {
+  const who = esc(partnerName()), Who = esc(partnerName(true));
+  const lang = R.langKeys.find(k => P.langKeys.includes(k));
+  const ac = R.acKeys.find(k => P.acKeys.includes(k));
+  return {
+    title: lang ? 'You both speak ' + LANG[lang].name : 'Two languages, one conversation',
+    lang: lang
+      ? 'Start there: it’s the fastest way to reach each other.'
+      : Who + ' feels most loved through ' + P.langName + '; you feel it through ' + R.langName + '. Give what they need, and ask for what you do.',
+    ac: ac
+      ? 'Afterward, you both want ' + AC[ac].name + '.'
+      : 'Afterward, ' + who + ' wants ' + P.acName + ' and you want ' + R.acName + '. Talk about it before, not after.'
   };
 }
 
@@ -294,7 +322,7 @@ SEQ.forEach(k => {
 
 function bgKey() {
   if (state.s === 'q') return QS[state.qi].img;
-  if (state.s === 'results') return 'hero';
+  if (state.s === 'results' || state.s === 'shared') return 'hero';
   if (state.s === 'leave') return 'age';
   return state.s;
 }
@@ -307,7 +335,7 @@ function syncBackground(all) {
     if (!bgEls[k].style.backgroundImage) bgEls[k].style.backgroundImage = 'url(' + IMG(k) + ')';
   });
   SEQ.forEach(k => bgEls[k].classList.toggle('on', k === key));
-  $('dim').classList.toggle('on', state.s === 'lead' || state.s === 'results');
+  $('dim').classList.toggle('on', ['lead', 'results', 'shared'].includes(state.s));
 }
 
 // ---------- Screens ----------
@@ -366,6 +394,28 @@ const screens = {
         <button type="button" class="btn" data-act="start">Let’s explore <i class="ph ph-arrow-right"></i></button>
       </div>
     </div>`,
+
+  // Someone opened a partner's result link: show that profile, then invite them to take the quiz.
+  shared: () => {
+    const P = result(state.partner.answers);
+    return `
+      <div class="screen split shared" data-screen-label="Shared profile">
+        ${logo()}
+        <div class="stack" style="gap:24px">
+          <div class="stack" style="gap:12px">
+            <div class="eyebrow">${esc(partnerName(true))} shared their intimacy profile</div>
+            <h1 class="display" style="font-size:40px;line-height:1.04">${P.langName}</h1>
+            <div class="italic" style="font-size:20px;line-height:1.25">with ${P.acName} aftercare</div>
+          </div>
+          <div class="stack" style="gap:14px">
+            <div class="eyebrow light">In ${esc(partnerPossessive())} words</div>
+            ${P.ask.map(a => `<div class="quote" style="font-size:18px">“${a}”</div>`).join('')}
+          </div>
+          <p class="body">Now it’s your turn. Answer the same nine questions and see where the two of you meet.</p>
+          <button type="button" class="btn" data-act="start">Take the quiz <i class="ph ph-arrow-right"></i></button>
+        </div>
+      </div>`;
+  },
 
   q: () => {
     const Q = QS[state.qi];
@@ -451,6 +501,7 @@ const screens = {
             <div class="scroll-hint"><i class="ph ph-arrow-down"></i>Scroll to explore</div>
           </div>
         </section>
+${state.partner ? compareSection(R) : ''}
 
         <section class="photo-section">
           <img src="${R.langImg}" alt="" loading="lazy">
@@ -553,7 +604,7 @@ const screens = {
         </section>
 
         <section class="stack" style="gap:10px;padding:40px 24px 24px">
-          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send to my partner</button>
+          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my results to my partner</button>
           <button type="button" class="btn ghost" style="color:var(--ivory)" data-act="fullQ"><i class="ph ph-envelope-simple" style="font-size:17px"></i>Get the full questionnaire</button>
           <button type="button" class="btn text" data-act="retake"><i class="ph ph-arrow-counter-clockwise"></i>Retake</button>
         </section>
@@ -565,6 +616,22 @@ const screens = {
       </div>`;
   }
 };
+
+// "You + Alex": both profiles side by side, for someone who came from a partner's result link.
+function compareSection(R) {
+  const P = result(state.partner.answers), who = esc(partnerName(true)), c = compareCopy(R, P);
+  return `
+        <section class="res-body compare" id="compare">
+          <div class="eyebrow">You + ${who}</div>
+          <h2 class="display" style="font-size:32px;line-height:1.08">${c.title}</h2>
+          <div class="cmp">
+            <div class="cmp-col"><span class="cmp-who">You</span><span class="cmp-lang">${R.langName}</span><span class="cmp-ac">${R.acName}</span></div>
+            <div class="cmp-col"><span class="cmp-who">${who}</span><span class="cmp-lang">${P.langName}</span><span class="cmp-ac">${P.acName}</span></div>
+          </div>
+          <p class="body" style="line-height:1.6">${c.lang} ${c.ac}</p>
+          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my results to ${esc(partnerName())}</button>
+        </section>`;
+}
 
 // Two questions from the person's language (one from each in a blend), then aftercare.
 function dateQs(R) {
@@ -669,7 +736,7 @@ function render(allBgs) {
   if (state.s === 'results') buildDeck(result());
   syncBackground(allBgs);
   scroller.innerHTML = screens[state.s]();
-  scroller.classList.toggle('scroll', state.s === 'lead' || state.s === 'results');
+  scroller.classList.toggle('scroll', ['lead', 'results', 'shared'].includes(state.s));
   scroller.scrollTop = 0;
 }
 
@@ -701,7 +768,7 @@ function pick(i, btn) {
 
 function back() {
   const { s, qi } = state;
-  if (s === 'q') go(qi === 0 ? { s: 'intro' } : qi === 5 ? { s: 'inter' } : { qi: qi - 1 });
+  if (s === 'q') go(qi === 0 ? { s: state.partner ? 'shared' : 'intro' } : qi === 5 ? { s: 'inter' } : { qi: qi - 1 });
   else if (s === 'inter') go({ s: 'q', qi: 4 });
   else if (s === 'lead') go({ s: 'q', qi: 8 });
 }
@@ -728,7 +795,7 @@ function submit() {
 }
 
 const actions = {
-  confirmAge: () => go({ s: 'intro' }),
+  confirmAge: () => go({ s: state.partner ? 'shared' : 'intro' }),
   leave: () => go({ s: 'leave' }),
   start: () => { track('trackCustom', 'QuizStart'); go({ s: 'q', qi: 0 }); },
   toPart2: () => go({ s: 'q', qi: 5 }),
@@ -743,9 +810,17 @@ const actions = {
     clearTimeout(timers.copy);
     timers.copy = setTimeout(() => { el.innerHTML = '<i class="ph ph-copy"></i>Tap to copy'; }, 2400);
   },
+  // Share this person's result: the link opens their profile for the partner, then the quiz.
   share: () => {
-    const url = CONFIG.quizUrl + (CONFIG.quizUrl.includes('?') ? '&' : '?') + 'utm_source=quiz&utm_medium=partner_share';
-    const data = { title: 'KINK | Quiz', text: 'Take this, then let’s compare answers.', url };
+    const R = result(), name = state.name.trim().slice(0, 40);
+    const q = new URLSearchParams({ r: encodeAnswers(state.answers) });
+    if (name) q.set('from', name);
+    q.set('utm_source', 'quiz');
+    q.set('utm_medium', 'result_share');
+    const url = CONFIG.quizUrl.replace(/\/$/, '') + '/?' + q;
+    const text = 'My intimacy language is ' + R.langName + ', with ' + R.acName + ' aftercare. See my profile, then take the quiz so we can compare.';
+    const data = { title: 'KINK | Quiz', text, url };
+    track('trackCustom', 'ShareResults');
     if (navigator.share) navigator.share(data).catch(() => {});
     else copy(url).then(() => toast('Link copied. Send it to your partner.'));
   },
@@ -793,10 +868,20 @@ const PREVIEWS = {
 };
 // deck / card: the results page scrolled to the card deck, face down or flipped.
 PREVIEWS.deck = PREVIEWS.card = PREVIEWS.results;
-const previewKey = new URLSearchParams(window.location.search).get('preview');
+// shared / compare: arriving from Alex's result link, before and after taking the quiz.
+const PARTNER_DEMO = { name: 'Alex', answers: DEMO.slice() };
+PREVIEWS.shared = { s: 'shared', partner: PARTNER_DEMO };
+PREVIEWS.compare = { s: 'results', answers: [0, 3, 0, 0, 2, 2, 0, 3, 4], name: 'Sam', email: 'sam@example.com', age21: true, submitted: true, partner: PARTNER_DEMO };
+
+// A shared result link (?r=…&from=…) makes this visit a partner's.
+const sharedAnswers = decodeAnswers(LANDING.get('r'));
+if (sharedAnswers) state.partner = { name: (LANDING.get('from') || '').trim().slice(0, 40), answers: sharedAnswers };
+
+const previewKey = LANDING.get('preview');
 const preview = PREVIEWS[previewKey];
 if (preview) Object.assign(state, preview);
 render(!!preview);
+if (previewKey === 'compare') scroller.scrollTop = $('compare').offsetTop - 24;
 if (previewKey === 'deck' || previewKey === 'card') {
   const sec = $('kcard').closest('section');
   scroller.scrollTop = sec.offsetTop + sec.querySelector('.deck').offsetTop - 140;

@@ -611,6 +611,23 @@ input::placeholder { color: rgba(239, 228, 214, .4); }
   color: var(--gold);
   padding-top: 4px;
 }
+/* ---------- Shared profile + compare ---------- */
+.screen.shared { gap: 32px; }
+.compare { gap: 20px; border-bottom: 1px solid rgba(184, 148, 106, .28); }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cmp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(184, 148, 106, .35);
+  border-radius: 8px;
+  background: rgba(212, 180, 140, .06);
+}
+.cmp-who { font-size: 11px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+.cmp-lang { font-family: var(--display); font-size: 19px; line-height: 1.15; color: var(--ivory); }
+.cmp-ac { font-family: var(--serif); font-style: italic; font-size: 15px; line-height: 1.3; color: var(--ivory-soft); }
+
 /* ---------- Card deck ----------
    Cards are drawn at print size (264 × 360 with bleed) and scaled by --s,
    cropped to the 240 × 336 trim. */
