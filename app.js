@@ -39,6 +39,33 @@ const LANG = {
 };
 const LANG_IMG = { A: 'q3', B: 'q4', C: 'q8', D: 'q1', E: 'q5' };
 
+// How each language shows up in kink, for the results page and the partner guide.
+// `meaning` and `loveThem` speak to a partner about the person ("they"); `play` works for both.
+const KINK = {
+  A: { kink: 'Praise, degradation or humbling play, commands, honorifics and verbal reassurance.',
+    meaning: 'Some lovers want your hands. They want your words: your praise, your dirty talk, your “good girl,” “yes, ma’am” or “you’re mine.” Their love language thrives on verbal intimacy, during play, after a scene or over breakfast.',
+    loveThem: ['Use titles and pet names that affirm their role in your dynamic.', 'Send voice notes with praise or instructions.', 'Tell them how much you enjoy what they’re doing, not only that they’re doing it right.', 'Compliment more than their looks: tell them they make you feel good, and that you’re proud of them.'],
+    play: ['Find out what they most want to hear before a scene, then give them exactly that.', 'Try verbal domination: commands, questions and tone of voice can land as hard as touch.', 'Afterward, say out loud how the scene felt for you.'] },
+  B: { kink: 'Gear, toys, collars, symbolic tokens and rewards.',
+    meaning: 'For them, a thoughtful gift is deep connection. It’s not about money, it’s about meaning: proof that you remembered their kinks, their needs and their aesthetic.',
+    loveThem: ['Surprise them with gear chosen just for them, or a toy you promise to use only on them.', 'Present a gift during a scene to heighten the moment.', 'Offer small tokens that reinforce your dynamic: a charm, a tag, a mark.', 'Keep it personal over pricey: make, customize or repurpose something.'],
+    play: ['Choose an outfit you’d love them to wear for a scene.', 'Have their favorite drink and snack ready for aftercare.', 'Thinking about a collar? Talk through what it means to you both first.'] },
+  C: { kink: 'Dedicated scenes, undivided attention, rituals and uninterrupted time together.',
+    meaning: 'They crave intentional time with you, not just quick scenes. They feel most connected when you’re mentally and emotionally present: negotiating together, deep-diving into fantasies, cuddling after play.',
+    loveThem: ['Plan scenes together: the anticipation is part of the play.', 'Give undivided attention before and after play: phones down, eyes locked.', 'Build rituals around togetherness, like shared baths or decompressing side by side.'],
+    play: ['Create slow, immersive scenes that feel like a shared journey.', 'Try parallel play: mirror each other, share toys, or touch yourselves together.', 'Bring a little power play into ordinary dates and nights in.'] },
+  D: { kink: 'Sensation, restraints, spanking, impact play and aftercare cuddles.',
+    meaning: 'They don’t just want to be touched. They want to feel. Spanking, scratching, restraints, pressure: for them, love lives in sensation. Not only in sex, but in the build-up, the intensity and the aftercare cuddles.',
+    loveThem: ['Explore which sensations they enjoy: stingy, thuddy, soft or sharp.', 'Stay fully present while you touch them. They notice autopilot.', 'Don’t skip aftercare: their body needs your hands after play ends.'],
+    play: ['Start slow with skin-on-skin play, like massage, to learn their responses.', 'For rougher play, use your hands, legs and body weight, not only toys and restraints.', 'Play with overstimulation, or with holding touch back.'] },
+  E: { kink: 'Formal or everyday service, preparing gear or scenes, and taking care of practical needs.',
+    meaning: 'They express love through action. They lace your boots, pack the toy bag just how you like it, bring water and a blanket without being asked. For them, service isn’t a task. It’s intimacy, and how you receive it matters as much as how they give it.',
+    loveThem: ['Thank them out loud, and be specific about what it did for you.', 'Never brush it off with “you don’t have to do that.” Let it mean something.', 'Show gratitude inside the dynamic: a kiss on the forehead, a whispered “good,” a surprise reward.'],
+    play: ['Assign service that feels personal, like laying out your outfit or favorite toys.', 'Turn tasks into rituals: undressing you, warming the space, kneeling before a scene.', 'Talk about the kind of service you want to give or receive: practical, luxury or sexual.'] }
+};
+const GUIDE_NOTE = 'Kinky love languages aren’t always obvious. Someone may kneel for hours when what they need is five minutes of your full attention. Ask instead of assuming: during negotiation, after a scene, or over coffee.';
+const DIFFERENT_NOTE = 'Different languages aren’t a problem. They’re a chance to try new things and learn to speak each other’s.';
+
 const AC = {
   HOLD: { name: 'Hold Me', short: 'Touch helps you land.',
     desc: 'After intensity, you come back to yourself through touch. Being wrapped up, held close and gently stroked tells your body the experience is complete and that you’re still cherished. Don’t let go too soon.',
@@ -396,23 +423,49 @@ const screens = {
     </div>`,
 
   // Someone opened a partner's result link: show that profile, then invite them to take the quiz.
+  // A partner opened a shared result link: a short guide to loving that person, then the quiz.
   shared: () => {
-    const P = result(state.partner.answers);
+    const P = result(state.partner.answers), G = guideFor(P);
+    const Who = esc(partnerName(true)), whose = esc(partnerPossessive());
+    const cta = state.submitted
+      ? `<button type="button" class="btn" data-act="toResults">Back to my results <i class="ph ph-arrow-right"></i></button>`
+      : `<button type="button" class="btn" data-act="start">Take the quiz <i class="ph ph-arrow-right"></i></button>`;
     return `
-      <div class="screen split shared" data-screen-label="Shared profile">
-        ${logo()}
-        <div class="stack" style="gap:24px">
-          <div class="stack" style="gap:12px">
-            <div class="eyebrow">${esc(partnerName(true))} shared their intimacy profile</div>
-            <h1 class="display" style="font-size:40px;line-height:1.04">${P.langName}</h1>
-            <div class="italic" style="font-size:20px;line-height:1.25">with ${P.acName} aftercare</div>
-          </div>
-          <div class="stack" style="gap:14px">
-            <div class="eyebrow light">In ${esc(partnerPossessive())} words</div>
-            ${P.ask.map(a => `<div class="quote" style="font-size:18px">“${a}”</div>`).join('')}
-          </div>
-          <p class="body">Now it’s your turn. Answer the same nine questions and see where the two of you meet.</p>
-          <button type="button" class="btn" data-act="start">Take the quiz <i class="ph ph-arrow-right"></i></button>
+      <div class="screen guide" data-screen-label="Partner guide">
+        ${logo(80)}
+        <div class="stack" style="gap:12px">
+          <div class="eyebrow">${Who} shared their intimacy profile</div>
+          <h1 class="display" style="font-size:40px;line-height:1.04">${P.langName}</h1>
+          <div class="italic" style="font-size:20px;line-height:1.25">with ${P.acName} aftercare</div>
+          <p class="body" style="margin-top:6px">A guide to what that means for ${esc(partnerName())}, and how the two of you can connect through it.</p>
+        </div>
+
+        <div class="guide-part">
+          <div class="eyebrow">01 · What it means</div>
+          <p class="body">${G.meaning}</p>
+          ${G.second ? `<p class="italic" style="margin:0;font-size:18px;line-height:1.45">${G.second}</p>` : ''}
+        </div>
+
+        <div class="guide-part">
+          <div class="eyebrow">02 · How to love ${esc(partnerName())}</div>
+          ${G.loveThem.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
+        </div>
+
+        <div class="guide-part">
+          <div class="eyebrow">03 · In play</div>
+          <p class="italic" style="margin:0;font-size:19px;line-height:1.4">${G.kink}</p>
+          ${G.play.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
+        </div>
+
+        <div class="guide-part">
+          <div class="eyebrow">04 · After a scene, in ${whose} words</div>
+          ${P.ask.map(a => `<div class="quote" style="font-size:18px">“${a}”</div>`).join('')}
+        </div>
+
+        <div class="guide-part">
+          <p class="body">${GUIDE_NOTE}</p>
+          <p class="body">${state.submitted ? 'Your own results are waiting, with both profiles side by side.' : 'Now it’s your turn. Answer the same nine questions and see where the two of you meet.'}</p>
+          ${cta}
         </div>
       </div>`;
   },
@@ -515,6 +568,11 @@ ${state.partner ? compareSection(R) : ''}
               <div class="eyebrow light">How a partner can love you</div>
               ${R.love.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
             </div>
+            <div class="stack" style="gap:14px;margin-top:10px">
+              <div class="eyebrow light">In play</div>
+              <p class="italic" style="margin:0;font-size:19px;line-height:1.4">${KINK[R.langKeys[0]].kink}</p>
+              ${guideFor(R).play.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
+            </div>
           </div>
         </section>
 
@@ -531,6 +589,13 @@ ${state.partner ? compareSection(R) : ''}
               ${R.ask.map(a => `<div class="quote">“${a}”</div>`).join('')}
             </div>
           </div>
+        </section>
+
+        <section class="res-body guide-cta">
+          <div class="eyebrow">For your partner</div>
+          <h2 class="display" style="font-size:30px;line-height:1.1">Send them a guide to loving you</h2>
+          <p class="body" style="line-height:1.6">They’ll see what ${R.langName} means for you, how to love you, how it shows up in play, and the aftercare you want. Then they take the quiz, and you both see where you meet.</p>
+          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my guide to my partner</button>
         </section>
 
         <section class="res-body" style="background:linear-gradient(180deg,#120c0b,#1a110f 50%,#120c0b)">
@@ -604,7 +669,7 @@ ${state.partner ? compareSection(R) : ''}
         </section>
 
         <section class="stack" style="gap:10px;padding:40px 24px 24px">
-          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my results to my partner</button>
+          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my guide to my partner</button>
           <button type="button" class="btn ghost" style="color:var(--ivory)" data-act="fullQ"><i class="ph ph-envelope-simple" style="font-size:17px"></i>Get the full questionnaire</button>
           <button type="button" class="btn text" data-act="retake"><i class="ph ph-arrow-counter-clockwise"></i>Retake</button>
         </section>
@@ -616,6 +681,18 @@ ${state.partner ? compareSection(R) : ''}
       </div>`;
   }
 };
+
+// The partner-guide content for a result: the first language leads, a second one adds a line and a tip.
+function guideFor(P) {
+  const [k1, k2] = P.langKeys, K1 = KINK[k1], K2 = k2 && KINK[k2];
+  return {
+    meaning: K1.meaning,
+    second: K2 ? 'They speak ' + LANG[k2].name + ' just as fluently: ' + K2.kink.charAt(0).toLowerCase() + K2.kink.slice(1) : '',
+    loveThem: K2 ? K1.loveThem.slice(0, 3).concat(K2.loveThem[0]) : K1.loveThem,
+    kink: K1.kink,
+    play: K2 ? K1.play.slice(0, 2).concat(K2.play[0]) : K1.play
+  };
+}
 
 // "You + Alex": both profiles side by side, for someone who came from a partner's result link.
 function compareSection(R) {
@@ -629,7 +706,11 @@ function compareSection(R) {
             <div class="cmp-col"><span class="cmp-who">${who}</span><span class="cmp-lang">${P.langName}</span><span class="cmp-ac">${P.acName}</span></div>
           </div>
           <p class="body" style="line-height:1.6">${c.lang} ${c.ac}</p>
-          <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my results to ${esc(partnerName())}</button>
+          ${R.langKeys.some(k => P.langKeys.includes(k)) ? '' : `<p class="italic" style="margin:0;font-size:18px;line-height:1.45">${DIFFERENT_NOTE}</p>`}
+          <div class="stack" style="gap:10px">
+            <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my guide to ${esc(partnerName())}</button>
+            <button type="button" class="btn ghost" style="color:var(--ivory)" data-act="openGuide"><i class="ph ph-book-open" style="font-size:17px"></i>Read ${esc(partnerPossessive())} guide again</button>
+          </div>
         </section>`;
 }
 
@@ -798,6 +879,8 @@ const actions = {
   confirmAge: () => go({ s: state.partner ? 'shared' : 'intro' }),
   leave: () => go({ s: 'leave' }),
   start: () => { track('trackCustom', 'QuizStart'); go({ s: 'q', qi: 0 }); },
+  openGuide: () => go({ s: 'shared' }),
+  toResults: () => go({ s: 'results' }),
   toPart2: () => go({ s: 'q', qi: 5 }),
   back,
   pick: btn => pick(Number(btn.dataset.i), btn),
@@ -818,7 +901,7 @@ const actions = {
     q.set('utm_source', 'quiz');
     q.set('utm_medium', 'result_share');
     const url = CONFIG.quizUrl.replace(/\/$/, '') + '/?' + q;
-    const text = 'My intimacy language is ' + R.langName + ', with ' + R.acName + ' aftercare. See my profile, then take the quiz so we can compare.';
+    const text = 'My intimacy language is ' + R.langName + ', with ' + R.acName + ' aftercare. Here’s a guide to what that means for me and how to love me. Then take the quiz so we can compare.';
     const data = { title: 'KINK | Quiz', text, url };
     track('trackCustom', 'ShareResults');
     if (navigator.share) navigator.share(data).catch(() => {});

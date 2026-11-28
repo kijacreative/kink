@@ -612,7 +612,24 @@ input::placeholder { color: rgba(239, 228, 214, .4); }
   padding-top: 4px;
 }
 /* ---------- Shared profile + compare ---------- */
-.screen.shared { gap: 32px; }
+.screen.guide {
+  gap: 32px;
+  padding: calc(32px + var(--safe-top)) 24px calc(32px + var(--safe-bottom));
+}
+.guide-part {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(184, 148, 106, .28);
+}
+.guide-cta {
+  margin: 0 24px;
+  padding: 32px 24px;
+  border: 1px solid rgba(212, 180, 140, .45);
+  border-radius: 8px;
+  background: rgba(212, 180, 140, .06);
+}
 .compare { gap: 20px; border-bottom: 1px solid rgba(184, 148, 106, .28); }
 .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cmp-col {
