@@ -218,7 +218,8 @@ const EMPTY = () => Array(9).fill(null);
 const state = {
   s: 'age', qi: 0, answers: EMPTY(),
   name: '', email: '', age21: false, optin: false, submitted: false,
-  partner: null // { name, answers } when someone arrives from a shared result link
+  partner: null, // { name, answers } when someone arrives from a shared result link
+  ageOk: false
 };
 const timers = {};
 let lock = false;
@@ -423,49 +424,68 @@ const screens = {
     </div>`,
 
   // Someone opened a partner's result link: show that profile, then invite them to take the quiz.
-  // A partner opened a shared result link: a short guide to loving that person, then the quiz.
+  // A partner opened a shared result link: the sharer's results, written as a guide to loving
+  // them. A one-tap 21+ check sits in the hero; below it, the guide, then the quiz (or, when the
+  // link already carries the viewer's own answers, both results side by side).
   shared: () => {
     const P = result(state.partner.answers), G = guideFor(P);
-    const Who = esc(partnerName(true)), whose = esc(partnerPossessive());
-    const cta = state.submitted
-      ? `<button type="button" class="btn" data-act="toResults">Back to my results <i class="ph ph-arrow-right"></i></button>`
-      : `<button type="button" class="btn" data-act="start">Take the quiz <i class="ph ph-arrow-right"></i></button>`;
+    const Who = esc(partnerName(true)), who = esc(partnerName()), whose = esc(partnerPossessive());
+    const hero = `
+        <section class="res-hero"${state.ageOk ? '' : ' style="min-height:100dvh"'}>
+          <img src="assets/quiz/hero.jpg" alt="">
+          <div class="veil"></div>
+          <div style="position:relative;padding:calc(28px + var(--safe-top)) 24px 0">${logo(80)}</div>
+          <div class="stack" style="position:relative;gap:12px;padding:0 24px 40px">
+            <div class="eyebrow">${whose.charAt(0).toUpperCase() + whose.slice(1)} intimacy profile</div>
+            <h1 class="display" style="font-size:44px;line-height:1.02">${P.langName}</h1>
+            <div class="italic" style="font-size:22px;line-height:1.25">with ${P.acName} aftercare</div>
+            ${state.ageOk ? `<div class="scroll-hint"><i class="ph ph-arrow-down"></i>${Who} shared this with you</div>` : `
+            <p class="body" style="margin-top:10px">${Who} shared their results with you: what their language means, how to love them, and the aftercare they want. This guide is for adults 21+.</p>
+            <div class="stack" style="gap:10px;margin-top:6px">
+              <button type="button" class="btn" data-act="confirmAgeShared">I’m 21+, show me ${whose} results</button>
+              <button type="button" class="btn text" data-act="leave">Leave</button>
+            </div>`}
+          </div>
+        </section>`;
+    if (!state.ageOk) return `<div class="results" data-screen-label="Shared results">${hero}</div>`;
+
+    const mine = state.submitted ? result() : null;
+    const cta = mine
+      ? `<button type="button" class="btn" data-act="toResults">See my full results <i class="ph ph-arrow-right"></i></button>`
+      : `<button type="button" class="btn" data-act="start">Take the quiz to compare <i class="ph ph-arrow-right"></i></button>`;
     return `
-      <div class="screen guide" data-screen-label="Partner guide">
-        ${logo(80)}
-        <div class="stack" style="gap:12px">
-          <div class="eyebrow">${Who} shared their intimacy profile</div>
-          <h1 class="display" style="font-size:40px;line-height:1.04">${P.langName}</h1>
-          <div class="italic" style="font-size:20px;line-height:1.25">with ${P.acName} aftercare</div>
-          <p class="body" style="margin-top:6px">A guide to what that means for ${esc(partnerName())}, and how the two of you can connect through it.</p>
-        </div>
+      <div class="results" data-screen-label="Shared results">
+        ${hero}
+        ${mine ? compareSection(mine, true) : ''}
+        <div class="screen guide" style="padding-top:8px">
+          <div class="guide-part">
+            <div class="eyebrow">01 · What it means</div>
+            <p class="body">${G.meaning}</p>
+            ${G.second ? `<p class="italic" style="margin:0;font-size:18px;line-height:1.45">${G.second}</p>` : ''}
+          </div>
 
-        <div class="guide-part">
-          <div class="eyebrow">01 · What it means</div>
-          <p class="body">${G.meaning}</p>
-          ${G.second ? `<p class="italic" style="margin:0;font-size:18px;line-height:1.45">${G.second}</p>` : ''}
-        </div>
+          <div class="guide-part">
+            <div class="eyebrow">02 · How to love ${who}</div>
+            ${G.loveThem.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
+          </div>
 
-        <div class="guide-part">
-          <div class="eyebrow">02 · How to love ${esc(partnerName())}</div>
-          ${G.loveThem.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
-        </div>
+          <div class="guide-part">
+            <div class="eyebrow">03 · In play</div>
+            <p class="italic" style="margin:0;font-size:19px;line-height:1.4">${G.kink}</p>
+            ${G.play.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
+          </div>
 
-        <div class="guide-part">
-          <div class="eyebrow">03 · In play</div>
-          <p class="italic" style="margin:0;font-size:19px;line-height:1.4">${G.kink}</p>
-          ${G.play.map(l => `<div class="love-item"><span style="text-wrap:pretty">${l}</span></div>`).join('')}
-        </div>
+          <div class="guide-part">
+            <div class="eyebrow">04 · After a scene, in ${whose} words</div>
+            ${P.ask.map(a => `<div class="quote" style="font-size:18px">“${a}”</div>`).join('')}
+          </div>
 
-        <div class="guide-part">
-          <div class="eyebrow">04 · After a scene, in ${whose} words</div>
-          ${P.ask.map(a => `<div class="quote" style="font-size:18px">“${a}”</div>`).join('')}
-        </div>
-
-        <div class="guide-part">
-          <p class="body">${GUIDE_NOTE}</p>
-          <p class="body">${state.submitted ? 'Your own results are waiting, with both profiles side by side.' : 'Now it’s your turn. Answer the same nine questions and see where the two of you meet.'}</p>
-          ${cta}
+          <div class="guide-part" id="guide-cta">
+            <p class="body">${GUIDE_NOTE}</p>
+            <h2 class="display" style="font-size:28px;line-height:1.1">${mine ? 'Your results, side by side' : 'Now find your own'}</h2>
+            <p class="body">${mine ? 'Open your full profile, with both of you compared at the top.' : 'Answer the same nine questions. Your results will open with you and ' + who + ' side by side.'}</p>
+            ${cta}
+          </div>
         </div>
       </div>`;
   },
@@ -695,7 +715,7 @@ function guideFor(P) {
 }
 
 // "You + Alex": both profiles side by side, for someone who came from a partner's result link.
-function compareSection(R) {
+function compareSection(R, inGuide = false) {
   const P = result(state.partner.answers), who = esc(partnerName(true)), c = compareCopy(R, P);
   return `
         <section class="res-body compare" id="compare">
@@ -709,7 +729,7 @@ function compareSection(R) {
           ${R.langKeys.some(k => P.langKeys.includes(k)) ? '' : `<p class="italic" style="margin:0;font-size:18px;line-height:1.45">${DIFFERENT_NOTE}</p>`}
           <div class="stack" style="gap:10px">
             <button type="button" class="btn" data-act="share"><i class="ph ph-share-network" style="font-size:17px"></i>Send my guide to ${esc(partnerName())}</button>
-            <button type="button" class="btn ghost" style="color:var(--ivory)" data-act="openGuide"><i class="ph ph-book-open" style="font-size:17px"></i>Read ${esc(partnerPossessive())} guide again</button>
+            ${inGuide ? '' : `<button type="button" class="btn ghost" style="color:var(--ivory)" data-act="openGuide"><i class="ph ph-book-open" style="font-size:17px"></i>Read ${esc(partnerPossessive())} guide again</button>`}
           </div>
         </section>`;
 }
@@ -876,7 +896,8 @@ function submit() {
 }
 
 const actions = {
-  confirmAge: () => go({ s: state.partner ? 'shared' : 'intro' }),
+  confirmAge: () => go({ ageOk: true, s: state.partner ? 'shared' : 'intro' }),
+  confirmAgeShared: () => go({ ageOk: true }),
   leave: () => go({ s: 'leave' }),
   start: () => { track('trackCustom', 'QuizStart'); go({ s: 'q', qi: 0 }); },
   openGuide: () => go({ s: 'shared' }),
@@ -898,6 +919,12 @@ const actions = {
     const R = result(), name = state.name.trim().slice(0, 40);
     const q = new URLSearchParams({ r: encodeAnswers(state.answers) });
     if (name) q.set('from', name);
+    // Sending back to the partner who shared with you: include their answers too, so their
+    // link opens with both results connected instead of asking them to retake the quiz.
+    if (state.partner) {
+      q.set('me', encodeAnswers(state.partner.answers));
+      if (state.partner.name) q.set('to', state.partner.name);
+    }
     q.set('utm_source', 'quiz');
     q.set('utm_medium', 'result_share');
     const url = CONFIG.quizUrl.replace(/\/$/, '') + '/?' + q;
@@ -954,11 +981,18 @@ PREVIEWS.deck = PREVIEWS.card = PREVIEWS.results;
 // shared / compare: arriving from Alex's result link, before and after taking the quiz.
 const PARTNER_DEMO = { name: 'Alex', answers: DEMO.slice() };
 PREVIEWS.shared = { s: 'shared', partner: PARTNER_DEMO };
+PREVIEWS.guide = { s: 'shared', partner: PARTNER_DEMO, ageOk: true };
 PREVIEWS.compare = { s: 'results', answers: [0, 3, 0, 0, 2, 2, 0, 3, 4], name: 'Sam', email: 'sam@example.com', age21: true, submitted: true, partner: PARTNER_DEMO };
 
 // A shared result link (?r=…&from=…) makes this visit a partner's.
 const sharedAnswers = decodeAnswers(LANDING.get('r'));
-if (sharedAnswers) state.partner = { name: (LANDING.get('from') || '').trim().slice(0, 40), answers: sharedAnswers };
+if (sharedAnswers) {
+  state.partner = { name: (LANDING.get('from') || '').trim().slice(0, 40), answers: sharedAnswers };
+  state.s = 'shared';
+  // `me` is the viewer's own answers, when their partner is sending results back to them.
+  const mine = decodeAnswers(LANDING.get('me'));
+  if (mine) Object.assign(state, { answers: mine, submitted: true, name: (LANDING.get('to') || '').trim().slice(0, 40) });
+}
 
 const previewKey = LANDING.get('preview');
 const preview = PREVIEWS[previewKey];
