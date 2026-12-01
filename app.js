@@ -16,8 +16,8 @@ const CONFIG = {
 };
 
 // ---------- Content ----------
-const IMG = k => 'assets/quiz/' + k + '.jpg';
-const POS = { q2: '28% 50%', q3: '38% 50%', q8: '38% 40%', inter: '50% 35%', q9: '50% 40%', lead: '50% 35%', q6: '50% 40%', q7: '50% 35%' };
+const IMG = k => 'assets/photos/' + k + '.jpg';
+const POS = { age: '45% 40%', intro: '55% 50%', q1: '32% 40%', q2: '40% 30%', q3: '55% 40%', q4: '50% 40%', q5: '47% 50%', inter: '82% 50%', q6: '32% 40%', q7: '40% 30%', q8: '45% 40%', q9: '50% 40%', lead: '55% 40%' };
 const SEQ = ['age', 'intro', 'q1', 'q2', 'q3', 'q4', 'q5', 'inter', 'q6', 'q7', 'q8', 'q9', 'lead', 'hero'];
 
 const LANG = {
@@ -84,10 +84,10 @@ const AC_IMG = { HOLD: 'inter', TALK: 'q2', TEND: 'q9', SPACE: 'age' };
 
 // Client to supply product name + shop link per aftercare style.
 const RITUAL = {
-  HOLD: { name: '[Product for Hold Me]', img: 'p_hold', pos: '62% 50%', url: '#', copy: 'Warm a little between your palms and trade slow, unhurried strokes. Let the scent and the stillness say what words don’t need to.' },
-  TALK: { name: '[Product for Talk to Me]', img: 'p_talk', pos: '50% 50%', url: '#', copy: 'Settle in side by side, take turns with the date-night questions below, and let your hands keep the conversation going.' },
-  TEND: { name: '[Product for Tend to Me]', img: 'p_tend', pos: '50% 55%', url: '#', copy: 'Keep it on the nightstand beside water and a soft throw. A slow, gentle application becomes the way you say: I’ve got you.' },
-  SPACE: { name: '[Product for Give Me Space]', img: 'p_space', pos: '38% 50%', url: '#', copy: 'Make it yours first. A quiet minute, a slow application on your own, then invite your partner back in when you’re ready.' }
+  HOLD: { name: '[Product for Hold Me]', img: 'p_hold', pos: '40% 30%', url: '#', copy: 'Warm a little between your palms and trade slow, unhurried strokes. Let the scent and the stillness say what words don’t need to.' },
+  TALK: { name: '[Product for Talk to Me]', img: 'p_talk', pos: '30% 50%', url: '#', copy: 'Settle in side by side, take turns with the date-night questions below, and let your hands keep the conversation going.' },
+  TEND: { name: '[Product for Tend to Me]', img: 'p_tend', pos: '55% 35%', url: '#', copy: 'Keep it on the nightstand beside water and a soft throw. A slow, gentle application becomes the way you say: I’ve got you.' },
+  SPACE: { name: '[Product for Give Me Space]', img: 'p_space', pos: '74% 55%', url: '#', copy: 'Make it yours first. A quiet minute, a slow application on your own, then invite your partner back in when you’re ready.' }
 };
 
 const QS = [
@@ -432,7 +432,7 @@ const screens = {
     const Who = esc(partnerName(true)), who = esc(partnerName()), whose = esc(partnerPossessive());
     const hero = `
         <section class="res-hero"${state.ageOk ? '' : ' style="min-height:100dvh"'}>
-          <img src="assets/quiz/hero.jpg" alt="">
+          <img src="assets/photos/hero.jpg" alt="">
           <div class="veil"></div>
           <div style="position:relative;padding:calc(28px + var(--safe-top)) 24px 0">${logo(80)}</div>
           <div class="stack" style="position:relative;gap:12px;padding:0 24px 40px">
@@ -564,7 +564,7 @@ const screens = {
     return `
       <div class="results" data-screen-label="Results">
         <section class="res-hero">
-          <img src="assets/quiz/hero.jpg" alt="">
+          <img src="assets/photos/hero.jpg" alt="">
           <div class="veil"></div>
           <div style="position:relative;padding:calc(28px + var(--safe-top)) 24px 0">${logo(80)}</div>
           <div class="stack" style="position:relative;gap:12px;padding:0 24px 40px">
@@ -636,7 +636,7 @@ ${state.partner ? compareSection(R) : ''}
         </section>
 
         <section class="photo-section">
-          <img src="assets/quiz/q7.jpg" alt="" loading="lazy" style="object-position:50% 40%">
+          <img src="assets/photos/q7.jpg" alt="" loading="lazy" style="object-position:40% 30%">
           <div class="veil" style="background:linear-gradient(180deg,#120c0b 0%,rgba(18,12,11,.8) 20%,rgba(18,12,11,.84) 75%,#120c0b 100%)"></div>
           <div class="res-body" style="gap:22px;padding:56px 24px 60px">
             <div class="eyebrow">05 · Date night</div>

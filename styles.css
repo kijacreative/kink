@@ -304,7 +304,7 @@ input::placeholder { color: rgba(239, 228, 214, .4); }
 .teaser-img {
   position: absolute;
   inset: -12px;
-  background: url(assets/quiz/hero.jpg) 50% 35% / cover;
+  background: url(assets/photos/hero.jpg) 50% 35% / cover;
   filter: saturate(.85) sepia(.1) brightness(.7);
 }
 .teaser-vignette {
