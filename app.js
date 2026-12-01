@@ -195,21 +195,21 @@ const SUITS = {
 const C = k => 'assets/cards/' + k + '.jpg';
 const CARDS = {
   explore: [
-    { num: 'I', src: C('miravana790'), pos: '45% 22%', zoom: 1.15, bright: .86 },
-    { num: 'II', src: C('DSC_5287'), pos: '42% 50%', zoom: 1, bright: .84 },
-    { num: 'III', src: C('DSC_5261'), pos: '50% 58%', zoom: 1.1, bright: .86 }],
+    { num: 'I', src: C('shoot-2'), pos: '45% 35%', zoom: 1.05, bright: .86 },
+    { num: 'II', src: C('shoot-1'), pos: '35% 40%', zoom: 1, bright: .86 },
+    { num: 'III', src: C('shoot-7'), pos: '55% 45%', zoom: 1, bright: .9 }],
   indulge: [
-    { num: 'I', src: C('DSC_5599'), pos: '62% 20%', zoom: 1.2, bright: .86 },
-    { num: 'II', src: C('miravana673'), pos: '50% 38%', zoom: 1.1, bright: .86 },
-    { num: 'III', src: C('miravana843'), pos: '50% 55%', zoom: 1.15, bright: .84 }],
+    { num: 'I', src: C('shoot-5'), pos: '40% 30%', zoom: 1, bright: .88 },
+    { num: 'II', src: C('shoot-8'), pos: '47% 35%', zoom: 1, bright: .86 },
+    { num: 'III', src: C('shoot-1'), pos: '60% 20%', zoom: 1.1, bright: .86 }],
   restore: [
-    { num: 'I', src: C('miravana676'), pos: '50% 40%', zoom: 1.1, bright: .84 },
-    { num: 'II', src: C('miravana764'), pos: '40% 32%', zoom: 1.15, bright: .8 },
-    { num: 'III', src: C('miravana778'), pos: '48% 50%', zoom: 1, bright: .74 }],
+    { num: 'I', src: C('shoot-3'), pos: '55% 40%', zoom: 1, bright: .88 },
+    { num: 'II', src: C('shoot-6'), pos: '74% 55%', zoom: 1, bright: .86 },
+    { num: 'III', src: C('shoot-7'), pos: '45% 70%', zoom: 1.1, bright: .88 }],
   scene: [
-    { num: 'I', src: C('miravana810'), pos: '50% 45%', zoom: 1.1, bright: .86 },
-    { num: 'II', src: C('miravana821'), pos: '50% 34%', zoom: 1.1, bright: .86 },
-    { num: 'III', src: C('DSC_7466'), pos: '50% 45%', zoom: 1, bright: .9 }]
+    { num: 'I', src: C('shoot-4'), pos: '50% 45%', zoom: 1, bright: .86 },
+    { num: 'II', src: C('shoot-2'), pos: '50% 65%', zoom: 1.1, bright: .84 },
+    { num: 'III', src: C('shoot-5'), pos: '45% 55%', zoom: 1.05, bright: .86 }]
 };
 const DEMO = [3, 3, 2, 3, 2, 3, 2, 2, 0];
 const EMPTY = () => Array(9).fill(null);
